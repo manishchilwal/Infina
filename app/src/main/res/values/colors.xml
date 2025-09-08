@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Beautiful colors for UI -->
+    <color name="colorBeautifulBackground">#F3F4F6</color> <!-- Light, clean background -->
+    <color name="colorBeautifulPrimary">#6C63FF</color> <!-- Vibrant button primary color -->
+    <color name="colorBeautifulAccent">#FF7043</color> <!-- Vibrant accent color -->
+    <color name="colorBeautifulText">#ffffff</color> <!-- White text for buttons -->
+
+    <!-- Header and Footer Background Colors -->
+    <color name="colorFooterBackground">#212121</color> <!-- Dark Gray for Footer -->
+    <color name="colorHeaderBackground">#4CAF50</color> <!-- Green for Header -->
+
+    <color name="bank_dark_primary">#9f3951</color>
+    <color name="bank_dark_secondary">#ed7867</color>
+    <color name="bank_light_blue">#e6faff</color>
+    <color name="bank_light_orange">#ffebe6</color>
+    <color name="bank_light_primary">#ad5154</color>
+    <color name="bank_light_secondary">#fbab88</color>
+
+
+    <color name="colorAccent">#FF9800</color> <!-- Example Premium Color -->
+</resources>

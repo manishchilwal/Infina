@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Required to allow the app to send events and user profile information -->
+    <uses-permission android:name="android.permission.INTERNET" /> <!-- Recommended so that CleverTap knows when to attempt a network call -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /> <!-- For Using Google Ad Id in Android version 13 and above -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" /> <!-- Required to allow the app to send events and user profile information -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <!-- For Location -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <application
+        android:name=".MyApplication"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Infina"
+        tools:targetApi="31">
+        <activity
+            android:name=".NativeDisplayActivity"
+            android:exported="false" />
+        <activity
+            android:name=".CustomAppInbox"
+            android:exported="false" />
+        <activity
+            android:name=".HtmlPageActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ProductExperience2"
+            android:exported="false" />
+        <activity
+            android:name=".UserPropertyCreation"
+            android:exported="false" />
+        <activity
+            android:name=".EventCreation"
+            android:exported="false" />
+        <activity
+            android:name=".ProductExperience"
+            android:exported="false" />
+        <activity
+            android:name=".webViewTest"
+            android:exported="false" />
+        <activity
+            android:name=".UserProfileActivity"
+            android:exported="false" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SignupActivity"
+            android:exported="false" />
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Infina">
+
+            <!-- <intent-filter>&ndash;&gt; -->
+            <!-- <action android:name="android.intent.action.MAIN" /> -->
+            <!-- <category android:name="android.intent.category.LAUNCHER" /> -->
+            <!-- </intent-filter> -->
+        </activity> <!-- Launcher icon alias for Premium (disabled by default) -->
+        <activity-alias
+            android:name=".PremiumAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/infinity_premium"
+            android:label="@string/app_name"
+            android:targetActivity=".LoginActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias> <!-- Launcher icon alias for Standard (enabled by default) -->
+        <activity-alias
+            android:name=".StandardAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/infinity_standard"
+            android:label="@string/app_name"
+            android:targetActivity=".LoginActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <service
+            android:name=".MyFcmMessageListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <meta-data
+            android:name="CLEVERTAP_ACCOUNT_ID"
+            android:value="R5K-486-ZW7Z" />
+        <meta-data
+            android:name="CLEVERTAP_TOKEN"
+            android:value="6b4-352" />
+        <meta-data
+            android:name="CLEVERTAP_REGION"
+            android:value="eu1"/>
+        <!-- IMPORTANT: To force use Google AD ID to uniquely identify  users, use the following meta tag. GDPR mandates that if you are using this tag, there is prominent disclousure to your end customer in their application. Read more about GDPR here - https://clevertap.com/blog/in-preparation-of-gdpr-compliance/ -->
+        <!-- <meta-data -->
+        <!-- android:name="CLEVERTAP_USE_GOOGLE_AD_ID" -->
+        <!-- android:value="1" /> -->
+        <meta-data
+            android:name="CLEVERTAP_IDENTIFIER"
+            android:value="Identity,Phone" />
+
+<!--        <meta-data-->
+<!--            android:name="CLEVERTAP_PROXY_DOMAIN"-->
+<!--            android:value="proxytesting.manishmiddleware.shop" />   &lt;!&ndash; //clevertap-prod.com //spiky-clevertap-prod.com e.g., analytics.sdktesting.xyz &ndash;&gt;-->
+<!--        <meta-data-->
+<!--            android:name="CLEVERTAP_SPIKY_PROXY_DOMAIN"-->
+<!--            android:value="proxytesting.manishmiddleware.shop" />-->
+    </application>
+
+</manifest>
