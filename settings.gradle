@@ -16,6 +16,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // ✅ Add Singular's Maven repo
+        maven { url 'https://maven.singular.net/' }
     }
 }
 

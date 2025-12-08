@@ -1,20 +1,28 @@
 package com.example.infina;
 
-import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.location.Location;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.util.Base64;
 import android.util.Log;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import com.clevertap.android.sdk.interfaces.OnInitCleverTapIDListener;
+import com.singular.sdk.*;
+
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.FileProvider;
 
 import com.clevertap.android.sdk.CleverTapAPI;
 import com.clevertap.android.sdk.InAppNotificationButtonListener;
@@ -25,6 +33,8 @@ import com.clevertap.android.sdk.inapp.CTLocalInApp;
 
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 
@@ -49,6 +59,29 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         CleverTapAPI.setDebugLevel(CleverTapAPI.LogLevel.VERBOSE);
         clevertapDefaultInstance = CleverTapAPI.getDefaultInstance(getApplicationContext());
 
+        //Singular Implementation
+        SingularConfig singularConfig = getSingularConfig();
+        Singular.init(this, singularConfig);
+        clevertapDefaultInstance.getCleverTapID(new OnInitCleverTapIDListener() {
+            @Override
+            public void onInitCleverTapID(final String cleverTapID) {
+                // Callback on main thread
+                Singular.setGlobalProperty("CLEVERTAPID", cleverTapID, true);
+            }
+        });
+
+        Singular.event("Test_Event");
+
+
+
+
+
+
+
+
+
+
+
         Object variableValue = clevertapDefaultInstance.getVariableValue("premium_enabled");
         if (variableValue instanceof Boolean) {
             premium_enabled = (Boolean) variableValue;
@@ -60,6 +93,7 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
 
         // Switch launcher icon based on premium_enabled
         switchLauncherIcon(premium_enabled);
+
 
 
         //Listener for InApp
@@ -143,6 +177,50 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         });
     }
 
+
+
+
+
+    //Singular Implementation
+
+    SingularConfig getSingularConfig() {
+        SingularConfig config = new SingularConfig("key", "secret").withSingularLink(getIntent(), new SingularLinkHandler() {
+            @Override
+            public void onResolved(SingularLinkParams params) {
+                String deeplink = params.getDeeplink();
+                Log.d("SingularLink", "Deeplink: " + (deeplink != null ? deeplink : "null"));
+
+                if (deeplink != null && deeplink.contains("ct_msg_id")) {
+                    Uri uri = Uri.parse(deeplink);
+                    String ctMsgId = uri.getQueryParameter("ct_msg_id");
+
+                    if (ctMsgId != null) {
+                        String dateSuffix = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.getDefault())
+                                .format(new java.util.Date());
+                        Bundle bundle = new Bundle();
+                        bundle.putString("wzrk_acct_id", "R5K-486-ZW7Z");   // your CleverTap account ID
+                        bundle.putString("wzrk_id", ctMsgId + "_20251024");
+                        bundle.putString("wzrk_c2a", "https://divyekant.sng.link/Bown1/9tv1?_dl=infina%3A%2F%2Ftest%3Fscreen%3Dwelcome%26ct_msg_id%3D1761339957");
+                        bundle.putString("wzrk_pivot","wzrk_default");
+                        bundle.putString("wzrk_pn", "true");
+
+                        Log.d("CT Event", "Triggering CT pushNotificationClickedEvent for " + ctMsgId);
+
+                        if (clevertapDefaultInstance != null) {
+                            clevertapDefaultInstance.pushNotificationClickedEvent(bundle);
+                        } else {
+                            Log.e("CT Event", "CleverTap instance not found");
+                        }
+                    }
+                }
+            }
+
+        });
+
+        config.withCustomUserId("manishlogin");
+        return config;
+   }
+
     private boolean isUserLoggedInToday() {
         SharedPreferences sharedPreferences = getSharedPreferences("user_pref", MODE_PRIVATE);
         String lastLoginDate = sharedPreferences.getString("last_login_date", "");
@@ -166,9 +244,51 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         editor.apply();
     }
 
+
+//    private void initSingularSDK() {
+//        Log.d("SingularLink init checked", "Deeplink: ");
+//        SingularConfig config = new SingularConfig("divyekant_a545dc1d", "790a4a5262be5317a364daee905bcc38")
+//
+//
+//        try {
+//            Singular.init(getApplicationContext(), config);
+//            Log.d("Singular", "SDK initialized successfully");
+//        } catch (Exception e) {
+//            Log.e("Singular", "SDK initialization failed: " + e.getMessage());
+//        }
+//    }
     //Handle callbacks
     @Override
     public void onInAppButtonClick(HashMap<String, String> hashMap) {
+        if(hashMap != null && "share_wrapped".equals(hashMap.get("actionType"))) {
+            String base64Image = hashMap.get("imageData");
+
+            try {
+                byte[] decodedBytes = Base64.decode(base64Image.replaceFirst("^data:image/png;base64,", ""), Base64.DEFAULT);
+                Bitmap bitmap = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.length);
+
+                // Save to app's external files directory (doesn't need permissions)
+                File picturesDir = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "shared");
+                picturesDir.mkdirs();
+                File file = new File(picturesDir, "wrapped_" + System.currentTimeMillis() + ".png");
+
+                FileOutputStream stream = new FileOutputStream(file);
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
+                stream.close();
+
+                // Use FileProvider to get a content URI
+                Uri contentUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);
+
+                Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                shareIntent.setType("image/png");
+                shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(shareIntent, "Share via"));
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
         if (hashMap != null) {
             // Retrieve the custom URL from the hashmap
             String customUrl = hashMap.get("customUrl");

@@ -114,7 +114,7 @@ public class UserPropertyCreation extends AppCompatActivity {
                     Log.d("UserPropertyCreation", "✅ Variables Fetched Successfully");
 
                     // Fetch specific variable value
-                    String launchViewController = CleverTapAPI.getDefaultInstance(UserPropertyCreation.this).getVariableValue("var_string").toString();
+                    String launchViewController = CleverTapAPI.getDefaultInstance(UserPropertyCreation.this).getVariableValue("Launch_New_ViewController").toString();
 
                     Log.d("UserPropertyCreation",
                             "Launch_New_ViewController value = " + launchViewController);
@@ -141,44 +141,44 @@ public class UserPropertyCreation extends AppCompatActivity {
             profileUpdate.put(key, value);
 
             clevertapDefaultInstance.pushProfile(profileUpdate);
-//            clevertapDefaultInstance.fetchVariables(new FetchVariablesCallback() {
-//                @Override
-//                public void onVariablesFetched(boolean isSuccess) {
-//                    if (isSuccess) {
-//                        Log.d("UserPropertyCreation", "✅ Variables Fetched Successfully");
-//
-//                        // Fetch specific variable value
-//                        String launchViewController = clevertapDefaultInstance.getVariableValue("var_string").toString();
-//
-//                        Log.d("UserPropertyCreation",
-//                                "Launch_New_ViewController value = " + launchViewController);
-//
-//                    } else {
-//                        Log.e("UserPropertyCreation", "❌ Failed to fetch variables");
-//                    }
-//                }
-//            });
+            clevertapDefaultInstance.fetchVariables(new FetchVariablesCallback() {
+                @Override
+                public void onVariablesFetched(boolean isSuccess) {
+                    if (isSuccess) {
+                        Log.d("UserPropertyCreation", "✅ Variables Fetched Successfully");
 
-//            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-//                Log.d("Calling Fetch Variables","Fetch Called");
-//                clevertapDefaultInstance.fetchVariables(new FetchVariablesCallback() {
-//                    @Override
-//                    public void onVariablesFetched(boolean isSuccess) {
-//                        if (isSuccess) {
-//                            Log.d("UserPropertyCreation", "✅ Variables Fetched Successfully");
-//
-//                            // Fetch specific variable value
-//                            String launchViewController = clevertapDefaultInstance.getVariableValue("var_string").toString();
-//
-//                            Log.d("UserPropertyCreation",
-//                                    "Launch_New_ViewController value = " + launchViewController);
-//
-//                        } else {
-//                            Log.e("UserPropertyCreation", "❌ Failed to fetch variables");
-//                        }
-//                    }
-//                });
-//            }, 1_000);
+                        // Fetch specific variable value
+                        String launchViewController = clevertapDefaultInstance.getVariableValue("Launch_New_ViewController").toString();
+
+                        Log.d("UserPropertyCreation",
+                                "Launch_New_ViewController value = " + launchViewController);
+
+                    } else {
+                        Log.e("UserPropertyCreation", "❌ Failed to fetch variables");
+                    }
+                }
+            });
+
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                Log.d("Calling Fetch Variables","Fetch Called");
+                clevertapDefaultInstance.fetchVariables(new FetchVariablesCallback() {
+                    @Override
+                    public void onVariablesFetched(boolean isSuccess) {
+                        if (isSuccess) {
+                            Log.d("UserPropertyCreation", "✅ Variables Fetched Successfully");
+
+                            // Fetch specific variable value
+                            String launchViewController = clevertapDefaultInstance.getVariableValue("Launch_New_ViewController").toString();
+
+                            Log.d("UserPropertyCreation",
+                                    "Launch_New_ViewController value = " + launchViewController);
+
+                        } else {
+                            Log.e("UserPropertyCreation", "❌ Failed to fetch variables");
+                        }
+                    }
+                });
+            }, 1_000);
 
 
             Toast.makeText(this, "User property sent!", Toast.LENGTH_SHORT).show();
@@ -186,20 +186,20 @@ public class UserPropertyCreation extends AppCompatActivity {
 
 
 
-//            Handler handler = new Handler(Looper.getMainLooper());
-//            Runnable runnable = new Runnable() {
-//                int count = 0;
-//
-//                @Override
-//                public void run() {
-//                    if (count < 10) {
-//                        count++;
-//                        fetchVariables();
-//                        handler.postDelayed(this, 1000);
-//                    }
-//                }
-//            };
-//            handler.post(runnable);
+            Handler handler = new Handler(Looper.getMainLooper());
+            Runnable runnable = new Runnable() {
+                int count = 0;
+
+                @Override
+                public void run() {
+                    if (count < 2) {
+                        count++;
+                        fetchVariables();
+                        handler.postDelayed(this, 1000);
+                    }
+                }
+            };
+            handler.post(runnable);
 
         });
 

@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <!-- For Location -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="BIND_GET_INSTALL_REFERRER_SERVICE" />
+
 
     <application
         android:name=".MyApplication"
@@ -59,11 +61,24 @@
             android:label="@string/app_name"
             android:theme="@style/Theme.Infina">
 
-            <!-- <intent-filter>&ndash;&gt; -->
+            <!-- ✅ Singular Deep Link intent filter -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <!-- Replace this with your Singular link domain -->
+                <data android:scheme="infina" />
+                <data android:host="divyekant.sng.link" />
+            </intent-filter>
+        </activity>
+
+
+        <!-- <intent-filter>&ndash;&gt; -->
             <!-- <action android:name="android.intent.action.MAIN" /> -->
             <!-- <category android:name="android.intent.category.LAUNCHER" /> -->
             <!-- </intent-filter> -->
-        </activity> <!-- Launcher icon alias for Premium (disabled by default) -->
+        <!-- Launcher icon alias for Premium (disabled by default) -->
         <activity-alias
             android:name=".PremiumAlias"
             android:enabled="false"
@@ -99,15 +114,29 @@
             </intent-filter>
         </service>
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <meta-data
             android:name="CLEVERTAP_ACCOUNT_ID"
-            android:value="R5K-486-ZW7Z" />
+            android:value="Account ID" />
         <meta-data
             android:name="CLEVERTAP_TOKEN"
-            android:value="6b4-352" />
+            android:value="Token" />
         <meta-data
             android:name="CLEVERTAP_REGION"
             android:value="eu1"/>
+
+        <meta-data
+            android:name="CLEVERTAP_NOTIFICATION_ICON"
+            android:value="backbutton"/>
         <!-- IMPORTANT: To force use Google AD ID to uniquely identify  users, use the following meta tag. GDPR mandates that if you are using this tag, there is prominent disclousure to your end customer in their application. Read more about GDPR here - https://clevertap.com/blog/in-preparation-of-gdpr-compliance/ -->
         <!-- <meta-data -->
         <!-- android:name="CLEVERTAP_USE_GOOGLE_AD_ID" -->
