@@ -6,6 +6,11 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+/**
+ * SQLite database helper for managing local user storage.
+ * Handles creation, upgrades, and CRUD operations on the "users" table.
+ * Used by LoginActivity and SignupActivity to persist and verify user credentials.
+ */
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "users.db";
@@ -18,10 +23,21 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COLUMN_PASSWORD = "password";
     private static final String COLUMN_NAME = "name";
 
+    /**
+     * Creates a new DatabaseHelper instance.
+     *
+     * @param context the application context used to open or create the database
+     */
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
 
+    /**
+     * Called when the database is first created.
+     * Creates the "users" table with columns for username (primary key), phone, email, password, and name.
+     *
+     * @param db the SQLite database instance
+     */
     @Override
     public void onCreate(SQLiteDatabase db) {
         String createTableQuery = "CREATE TABLE " + TABLE_USERS + "("
@@ -33,6 +49,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL(createTableQuery);
     }
 
+    /**
+     * Called when the database needs to be upgraded to a newer version.
+     * Place ALTER TABLE or migration logic here as the schema evolves.
+     *
+     * @param db         the SQLite database instance
+     * @param oldVersion the previous schema version
+     * @param newVersion the new schema version
+     */
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < newVersion) {
@@ -41,7 +65,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-    // Insert user data
+    /**
+     * Inserts a new user record into the database.
+     * Silently skips the insertion if the username already exists to prevent duplicates.
+     *
+     * @param user the {@link User} object containing all fields to be stored
+     */
     public void addUser(User user) {
         if (checkUsernameExists(user.username)) {
             // Handle duplicate username (e.g., show a Toast or throw an exception)
@@ -59,7 +88,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.close();
     }
 
-    // Check if username exists
+    /**
+     * Checks whether a given username is already registered in the database.
+     * Used during signup to prevent duplicate accounts.
+     *
+     * @param username the username to check
+     * @return true if the username exists, false otherwise
+     */
     public boolean checkUsernameExists(String username) {
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = null;
@@ -73,7 +108,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-    // Get user data by username and password
+    /**
+     * Looks up a user by username and password for login validation.
+     *
+     * @param username the entered username
+     * @param password the entered password
+     * @return the matching {@link User} object, or null if credentials are invalid
+     */
     public User getUser(String username, String password) {
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.query(TABLE_USERS, null, COLUMN_USERNAME + "=? AND " + COLUMN_PASSWORD + "=?",
@@ -103,7 +144,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return null;  // Return null if user not found or column index error
     }
 
-    // Get user's name by username
+    /**
+     * Retrieves the display name for a given username.
+     * Used by MainActivity to show a personalized welcome message.
+     *
+     * @param username the username whose name is to be fetched
+     * @return the user's full name, or null if not found
+     */
     public String getNameByUsername(String username) {
         SQLiteDatabase db = this.getReadableDatabase();
         String name = null;

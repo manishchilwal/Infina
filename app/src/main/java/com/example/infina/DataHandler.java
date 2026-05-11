@@ -4,6 +4,12 @@ import com.clevertap.android.sdk.inbox.CTInboxMessage;
 
 import java.util.ArrayList;
 
+/**
+ * Utility class that categorizes CleverTap App Inbox messages by their tag.
+ * Supported categories: offers, transaction, promotion, request, regulatory.
+ * Messages with no matching tag are included only in the "all" bucket.
+ * Used by {@link CustomAppInbox} to power the tabbed inbox UI.
+ */
 public class DataHandler {
 
     private final ArrayList<CTInboxMessage> allInboxMessages = new ArrayList<>();
@@ -13,6 +19,12 @@ public class DataHandler {
     private final ArrayList<CTInboxMessage> regulatoryInboxMessage = new ArrayList<>();
     private final ArrayList<CTInboxMessage> offersInboxMessage = new ArrayList<>();
 
+    /**
+     * Iterates over all inbox messages and routes each into the appropriate category list
+     * based on the message's first tag. Every message is also added to {@code allInboxMessages}.
+     *
+     * @param inboxMessages the full list of {@link CTInboxMessage} objects from CleverTap
+     */
     public void categorizeMessages(ArrayList<CTInboxMessage> inboxMessages) {
         for (CTInboxMessage message : inboxMessages) {
             String tag = message.getTags().toString().toLowerCase();

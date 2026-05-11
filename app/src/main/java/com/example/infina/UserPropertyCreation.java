@@ -25,6 +25,16 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Activity for testing all CleverTap user profile property operations:
+ * - Push a single key-value property (pushProfile)
+ * - Set a multi-value list for a key (setMultiValuesForKey)
+ * - Add values to an existing multi-value key (addMultiValuesForKey)
+ * - Remove specific values from a multi-value key (removeMultiValuesForKey)
+ * - Remove an entire property key from the profile (removeValueForKey)
+ * After pushing a property, fetches updated remote variables twice (with a 1s delay)
+ * to verify server-side variable updates triggered by the profile change.
+ */
 public class UserPropertyCreation extends AppCompatActivity {
 
     public boolean premium_enabled = false;
@@ -94,6 +104,11 @@ public class UserPropertyCreation extends AppCompatActivity {
         updateUIBasedOnPremium();
     }
 
+    /**
+     * Updates the UI to reflect premium styling when premium_enabled is true.
+     * Applies the premium button background to all action buttons
+     * and sets the gradient background on the root layout.
+     */
     private void updateUIBasedOnPremium() {
         if (premium_enabled) {
             int premiumBg = R.drawable.premium_button_bg;
@@ -106,6 +121,11 @@ public class UserPropertyCreation extends AppCompatActivity {
         }
     }
 
+    /**
+     * Fetches the latest remote variable values from CleverTap's server.
+     * Logs the value of "Launch_New_ViewController" on success.
+     * Used to verify that a profile update has triggered a variable re-evaluation.
+     */
     private void fetchVariables() {
         CleverTapAPI.getDefaultInstance(this).fetchVariables(new FetchVariablesCallback() {
             @Override
@@ -127,6 +147,12 @@ public class UserPropertyCreation extends AppCompatActivity {
     }
 
 
+    /**
+     * Registers click listeners for all action buttons on the screen.
+     * Each listener reads the user inputs, validates them, and calls the corresponding
+     * CleverTap profile update API (pushProfile, setMultiValues, addMultiValues,
+     * removeMultiValues, or removeValueForKey).
+     */
     private void setupListeners() {
         addProperty.setOnClickListener(v -> {
             String key = propertyKey.getText().toString().trim();
@@ -255,6 +281,12 @@ public class UserPropertyCreation extends AppCompatActivity {
         });
     }
 
+    /**
+     * Dynamically adds a new EditText input field to the given container.
+     * Used to allow users to specify multiple values for multi-value profile operations.
+     *
+     * @param container the LinearLayout to which the new EditText will be appended
+     */
     private void addEditTextToContainer(LinearLayout container) {
         EditText editText = new EditText(this);
         editText.setLayoutParams(new LinearLayout.LayoutParams(
@@ -264,6 +296,12 @@ public class UserPropertyCreation extends AppCompatActivity {
         container.addView(editText);
     }
 
+    /**
+     * Collects all non-empty text values from EditText children in the given container.
+     *
+     * @param container the LinearLayout containing one or more EditText views
+     * @return a list of trimmed, non-empty string values entered by the user
+     */
     private List<String> getAllValuesFromContainer(LinearLayout container) {
         List<String> values = new ArrayList<>();
         int count = container.getChildCount();

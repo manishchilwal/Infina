@@ -1,7 +1,10 @@
 package com.example.infina;
 
 import android.app.Application;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
+import android.widget.Toast;
 
 import com.clevertap.android.pushtemplates.PushTemplateNotificationHandler;
 import com.clevertap.android.sdk.ActivityLifecycleCallback;
@@ -13,8 +16,19 @@ import com.google.firebase.analytics.FirebaseAnalytics;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+/**
+ * Application-level class that serves as the entry point for the app process.
+ * Responsible for:
+ * - Registering CleverTap's activity lifecycle callback
+ * - Initializing CleverTap and Firebase Analytics
+ * - Setting up push template notification handler
+ * - Syncing the CleverTap ID to Firebase as a user property for cross-platform attribution
+ * - Pushing a sample UTF-8 encoded user property to CleverTap
+ * - Logging active A/B test variant IDs after a 15-second startup delay
+ */
 public class MyApplication extends Application implements CTPushNotificationListener {
 
     private static CleverTapAPI cleverTapAPI;
@@ -46,13 +60,49 @@ public class MyApplication extends Application implements CTPushNotificationList
         // Example: Update a single user property with UTF-8 encoding
         updateSingleUserProperty("PreferredCategory", "Café ☕ Specials");
 
+        CleverTapAPI clevertap = CleverTapAPI.getDefaultInstance(getApplicationContext());
+
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+
+            if (clevertap != null) {
+
+                List<Map<String, Object>> activeVariants = clevertap.variants();
+
+                Log.d("AB_TEST", "variants() called");
+
+                if (activeVariants != null && !activeVariants.isEmpty()) {
+
+                    for (Map<String, Object> variant : activeVariants) {
+                        Object variantId = variant.get("id");
+
+                        Log.d("AB_TEST", "Variant ID: " + variantId);
+
+                        Toast.makeText(MyApplication.this,
+                                "Variant ID: " + variantId,
+                                Toast.LENGTH_LONG).show();
+                    }
+
+                } else {
+                    Log.d("AB_TEST", "No active variants");
+                    Toast.makeText(MyApplication.this,
+                            "No Active Variants",
+                            Toast.LENGTH_SHORT).show();
+                }
+            }
+
+        }, 15000);  // ⬅ Increase to 15 sec for safer testing
+
+
         // Example: For non-Latin text / Hebrew
         // updateSingleUserProperty("LanguagePreference", "א ב ג ד ה ו ז ח ט י כ ל מ נ ס ע פ צ ק ר ש ת");
     }
 
     /**
-     * Helper method to update a single user property in CleverTap
-     * with explicit UTF-8 encoding.
+     * Pushes a single user profile property to CleverTap with explicit UTF-8 encoding.
+     * Ensures non-ASCII characters (e.g., emojis, accented letters) are preserved correctly.
+     *
+     * @param key   the CleverTap profile property name
+     * @param value the property value to set (will be UTF-8 re-encoded before pushing)
      */
     private void updateSingleUserProperty(String key, String value) {
         try {
@@ -76,7 +126,12 @@ public class MyApplication extends Application implements CTPushNotificationList
         }
     }
 
-    // Callback for push in Killed State
+    /**
+     * Called by CleverTap when a push notification is clicked while the app is in the killed state.
+     * Logs the full notification payload key-value pairs for debugging.
+     *
+     * @param payload the map of notification data sent with the push
+     */
     @Override
     public void onNotificationClickedPayloadReceived(HashMap<String, Object> payload) {
         Log.d("Notification Click", "Notification clicked in killed state: " + payload);

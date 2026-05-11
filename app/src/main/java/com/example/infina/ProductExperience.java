@@ -14,6 +14,15 @@ import com.clevertap.android.sdk.variables.callbacks.VariableCallback;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Activity for testing CleverTap Product Experience (remote variables).
+ * Provides buttons to:
+ * - Define variables locally (schema registration)
+ * - Sync variable definitions to the CleverTap dashboard
+ * - Fetch the latest variable values from the server
+ * - Navigate to {@link ProductExperience2} for additional variable testing
+ * Displays operation status feedback in a TextView.
+ */
 public class ProductExperience extends AppCompatActivity {
 
     private CleverTapAPI cleverTap;
@@ -63,6 +72,11 @@ public class ProductExperience extends AppCompatActivity {
     }
 
 
+    /**
+     * Registers remote variable definitions with the CleverTap SDK.
+     * Variable definitions must be declared before calling syncVariables so the
+     * dashboard schema is kept in sync. Currently commented out pending re-enablement.
+     */
     public void defineVariables() {
         // Define variables
         //show_button = cleverTap.defineVariable("show_button", false);
@@ -107,12 +121,21 @@ public class ProductExperience extends AppCompatActivity {
 //        squarelayout = squarelayoutVar.value();
     }
 
+    /**
+     * Syncs locally defined variable schemas to the CleverTap dashboard.
+     * Should be called during development to register new variable keys.
+     * Currently shows a status message without making a real sync call.
+     */
     private void syncVariables() {
         // Sync variables to server
         //cleverTap.syncVariables();
         tvOutput.setText("Syncing variables to server...");
     }
 
+    /**
+     * Fetches the latest remote variable values from CleverTap's server.
+     * Updates the output TextView with success or failure feedback.
+     */
     private void fetchVariables() {
         // Fetch updated variables from server
         cleverTap.fetchVariables(success -> {

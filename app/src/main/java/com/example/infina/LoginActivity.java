@@ -12,6 +12,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
 import android.widget.Button;
@@ -37,7 +39,19 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
+/**
+ * Entry-point activity for user authentication.
+ * Handles:
+ * - Auto-login if the user already logged in today (persisted via SharedPreferences)
+ * - Manual login with SQLite credential verification and CleverTap profile sync
+ * - Singular SDK initialization with deep-link handling for CleverTap notification attribution
+ * - Premium UI theming based on the "premium_enabled" CleverTap remote variable
+ * - In-app notification button click handling (share image + deep-link navigation)
+ * - Dynamic launcher icon switching based on premium status
+ */
 public class LoginActivity extends AppCompatActivity implements InAppNotificationButtonListener, DisplayUnitListener {
 
     private EditText usernameField, passwordField;
@@ -59,7 +73,7 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         CleverTapAPI.setDebugLevel(CleverTapAPI.LogLevel.VERBOSE);
         clevertapDefaultInstance = CleverTapAPI.getDefaultInstance(getApplicationContext());
 
-        //Singular Implementation
+
         SingularConfig singularConfig = getSingularConfig();
         Singular.init(this, singularConfig);
         clevertapDefaultInstance.getCleverTapID(new OnInitCleverTapIDListener() {
@@ -71,16 +85,6 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         });
 
         Singular.event("Test_Event");
-
-
-
-
-
-
-
-
-
-
 
         Object variableValue = clevertapDefaultInstance.getVariableValue("premium_enabled");
         if (variableValue instanceof Boolean) {
@@ -175,16 +179,50 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
             Intent intent = new Intent(LoginActivity.this, SignupActivity.class);
             startActivity(intent);
         });
+
+        // Delay execution by 10 seconds
+
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (clevertapDefaultInstance != null) {
+
+                    List<Map<String, Object>> activeVariants =
+                            clevertapDefaultInstance.variants();
+
+                    if (activeVariants != null && !activeVariants.isEmpty()) {
+
+                        StringBuilder variantInfo = new StringBuilder();
+
+                        for (Map<String, Object> variant : activeVariants) {
+                            Object variantId = variant.get("id");
+                            variantInfo.append("Variant ID: ")
+                                    .append(variantId)
+                                    .append("\n");
+                        }
+
+                        Toast.makeText(LoginActivity.this,
+                                variantInfo.toString(),
+                                Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(LoginActivity.this,
+                                "No Active Variants",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }
+            }
+        }, 10000); // 10 seconds delay
     }
 
-
-
-
-
-    //Singular Implementation
-
+    /**
+     * Builds and returns the Singular SDK configuration.
+     * Attaches a SingularLinkHandler that intercepts deep-links containing "ct_msg_id"
+     * and fires a CleverTap pushNotificationClickedEvent to attribute the click correctly.
+     *
+     * @return the configured {@link SingularConfig} with API key, secret, and deep-link handler
+     */
     SingularConfig getSingularConfig() {
-        SingularConfig config = new SingularConfig("key", "secret").withSingularLink(getIntent(), new SingularLinkHandler() {
+        SingularConfig config = new SingularConfig("divyekant_a545dc1d", "790a4a5262be5317a364daee905bcc38").withSingularLink(getIntent(), new SingularLinkHandler() {
             @Override
             public void onResolved(SingularLinkParams params) {
                 String deeplink = params.getDeeplink();
@@ -221,6 +259,12 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         return config;
    }
 
+    /**
+     * Checks if the user has already completed a login session today.
+     * Compares the stored "last_login_date" in SharedPreferences against today's date.
+     *
+     * @return true if the last login date matches today's date
+     */
     private boolean isUserLoggedInToday() {
         SharedPreferences sharedPreferences = getSharedPreferences("user_pref", MODE_PRIVATE);
         String lastLoginDate = sharedPreferences.getString("last_login_date", "");
@@ -230,11 +274,22 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         return currentDate.equals(lastLoginDate);
     }
 
+    /**
+     * Retrieves the username that was persisted during the last successful login.
+     *
+     * @return the stored username string, or an empty string if none exists
+     */
     private String getStoredUsername() {
         SharedPreferences sharedPreferences = getSharedPreferences("user_pref", MODE_PRIVATE);
         return sharedPreferences.getString("username", "");
     }
 
+    /**
+     * Persists the username and today's date in SharedPreferences after a successful login.
+     * These values are used by {@link #isUserLoggedInToday()} to enable auto-login.
+     *
+     * @param username the username of the successfully authenticated user
+     */
     private void storeLoginDetails(String username) {
         SharedPreferences sharedPreferences = getSharedPreferences("user_pref", MODE_PRIVATE);
         SharedPreferences.Editor editor = sharedPreferences.edit();
@@ -257,7 +312,14 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
 //            Log.e("Singular", "SDK initialization failed: " + e.getMessage());
 //        }
 //    }
-    //Handle callbacks
+    /**
+     * Handles button click events from CleverTap in-app notifications.
+     * Supports two action types:
+     * 1. "share_wrapped" — decodes a Base64-encoded PNG image from the payload and shares it via the system share sheet
+     * 2. Deep-link navigation — opens a custom URL from the "customUrl" key using an ACTION_VIEW intent
+     *
+     * @param hashMap the key-value data map provided by the in-app button
+     */
     @Override
     public void onInAppButtonClick(HashMap<String, String> hashMap) {
         if(hashMap != null && "share_wrapped".equals(hashMap.get("actionType"))) {
@@ -320,12 +382,16 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         }
     }
 
+    /**
+     * Handles new intents when LoginActivity is already in the back stack.
+     * On Android 12+ (API 31+), fires a CleverTap notification clicked event
+     * from the intent extras and logs all payload key-value pairs.
+     *
+     * @param intent the new Intent delivered to this activity
+     */
     @Override
     protected void onNewIntent(final Intent intent) {
         super.onNewIntent(intent);
-        /**
-         * On Android 12, Raise notification clicked event when Activity is already running in activity backstack
-         */
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Bundle extras = intent.getExtras();
             clevertapDefaultInstance.pushNotificationClickedEvent(extras);
@@ -342,6 +408,12 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         }
     }
 
+    /**
+     * Returns today's date formatted as "yyyy-MM-dd".
+     * Used for storing and comparing login dates.
+     *
+     * @return formatted date string representing today
+     */
     private String getCurrentDate() {
         // Format the current date as YYYY-MM-DD
         java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault());
@@ -349,6 +421,11 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         return sdf.format(date);
     }
 
+    /**
+     * Applies premium UI styling to the login screen.
+     * Sets gradient background, updates button and text field colors to the premium theme.
+     * Called when the "premium_enabled" CleverTap variable is true.
+     */
     private void applyBeautifulUI() {
         // Set the gradient background dynamically
         findViewById(android.R.id.content).setBackgroundResource(R.drawable.background_gradient);
@@ -412,6 +489,13 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
 //        }
     }
 
+    /**
+     * Switches the app's launcher icon between the standard and premium alias.
+     * Enables the target alias first, then disables the previous one to avoid
+     * the app disappearing from the launcher during the transition.
+     *
+     * @param isPremium true to switch to the PremiumAlias icon, false for StandardAlias
+     */
     private void switchLauncherIcon(boolean isPremium) {
         PackageManager pm = getPackageManager();
         String pkg = getPackageName();

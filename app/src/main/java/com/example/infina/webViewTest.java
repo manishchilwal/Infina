@@ -12,6 +12,13 @@ import android.webkit.WebViewClient;
 import com.clevertap.android.sdk.CTWebInterface;
 import com.clevertap.android.sdk.CleverTapAPI;
 
+/**
+ * Activity that loads a web page with the CleverTap Web SDK integration.
+ * Injects a {@link CTWebInterface} JavaScript bridge under the name "my_webview"
+ * so the loaded page can fire CleverTap events directly from JavaScript.
+ * All URL navigation stays within the WebView via a custom WebViewClient.
+ * CleverTap debug logging is set to VERBOSE for easier testing.
+ */
 public class webViewTest extends AppCompatActivity {
 
     CleverTapAPI cleverTapDefaultInstance;

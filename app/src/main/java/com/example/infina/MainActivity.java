@@ -8,6 +8,8 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
@@ -29,7 +31,25 @@ import com.clevertap.android.sdk.displayunits.model.CleverTapDisplayUnitContent;
 import com.clevertap.android.sdk.variables.Var;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
+/**
+ * Main dashboard activity shown after a successful login.
+ * Serves as the central hub for navigating all app features:
+ * - App Inbox (custom and built-in CleverTap inbox)
+ * - Native Display (banner/carousel ad units)
+ * - Product Experience (remote variable management)
+ * - Event Testing
+ * - User Property Management
+ * - WebView Integration
+ * - HTML Page from remote variable
+ * Also manages:
+ * - CleverTap A/B variant display (shown after 10s delay)
+ * - Premium UI updates driven by the "premium_enabled" CleverTap variable
+ * - Dynamic launcher icon switching between Standard and Premium aliases
+ * - Logout with SharedPreferences cleanup
+ */
 public class MainActivity extends AppCompatActivity implements CTInboxListener, DisplayUnitListener {
 
     private String username;
@@ -169,8 +189,47 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
 
         // Call UI update after initial load
         updatePremiumUI();
+
+        // Delay execution by 10 seconds
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                Log.d("AB_TEST", "onUserLogin triggered");
+
+
+                if (clevertapDefaultInstance != null) {
+
+                    List<Map<String, Object>> activeVariants =
+                            clevertapDefaultInstance.variants();
+
+                    if (activeVariants != null && !activeVariants.isEmpty()) {
+
+                        StringBuilder variantInfo = new StringBuilder();
+
+                        for (Map<String, Object> variant : activeVariants) {
+                            Object variantId = variant.get("id");
+                            variantInfo.append("Variant ID: ")
+                                    .append(variantId)
+                                    .append("\n");
+                        }
+
+                        Toast.makeText(MainActivity.this,
+                                variantInfo.toString(),
+                                Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(MainActivity.this,
+                                "No Active Variants",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }
+            }
+        }, 10000); // 10 seconds delay
     }
 
+    /**
+     * Logs the user out by clearing the stored login date from SharedPreferences
+     * and redirecting to LoginActivity with the back stack cleared.
+     */
     private void logoutAndRedirectToLogin() {
         // Clear login-related shared preferences
         SharedPreferences sharedPreferences = getSharedPreferences("user_pref", MODE_PRIVATE);
@@ -187,6 +246,11 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
     }
 
 
+    /**
+     * Called by CleverTap once the App Inbox has been initialized and is ready.
+     * Sets up the notification icon click listener to open the styled built-in inbox
+     * with custom tab configuration and blue-themed styling.
+     */
     @Override
     public void inboxDidInitialize() {
         notificationIcon.setOnClickListener(v -> {
@@ -213,12 +277,16 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
         });
     }
 
+    /**
+     * Handles new intents delivered when the activity is already in the back stack.
+     * On Android 12+ (API 31+), manually fires a CleverTap notification clicked event
+     * using the extras from the incoming intent, and logs all payload key-value pairs.
+     *
+     * @param intent the new Intent delivered to this activity
+     */
     @Override
     protected void onNewIntent(final Intent intent) {
         super.onNewIntent(intent);
-        /**
-         * On Android 12, Raise notification clicked event when Activity is already running in activity backstack
-         */
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Bundle extras = intent.getExtras();
             clevertapDefaultInstance.pushNotificationClickedEvent(extras);
@@ -235,6 +303,10 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
         }
     }
 
+    /**
+     * Called by CleverTap when inbox messages are updated (e.g., new messages arrive or read status changes).
+     * No action needed here currently.
+     */
     @Override
     public void inboxMessagesDidUpdate() {
         // Optional: Handle updates if needed
@@ -287,6 +359,11 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
     }
 
 
+    /**
+     * Applies premium visual styling to the dashboard if the user has premium access.
+     * Called on both onCreate and onResume to ensure the UI reflects the latest variable state.
+     * No reset is applied if premium_enabled is false — the UI remains as-is.
+     */
     private void updatePremiumUI() {
         if (premium_enabled) {
             applyPremiumUI(mainLayout, Channels, footer,
@@ -295,6 +372,12 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
         // No reset here per your request - so if premium_enabled is false, UI remains as is
     }
 
+    /**
+     * Switches the app's launcher icon between the standard and premium alias.
+     * Enables the new alias before disabling the old one to prevent the icon from disappearing.
+     *
+     * @param isPremium true to activate PremiumAlias, false to activate StandardAlias
+     */
     private void switchLauncherIcon(boolean isPremium) {
         PackageManager pm = getPackageManager();
         String pkg = getPackageName();
@@ -314,7 +397,13 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
         );
     }
 
-    //native display
+    /**
+     * Called by CleverTap when native display units are loaded from the server.
+     * Iterates over each display unit's content and renders the media image
+     * into a dynamically created ImageView added to the horizontal linear layout.
+     *
+     * @param units the list of loaded {@link CleverTapDisplayUnit} objects
+     */
     @Override
     public void onDisplayUnitsLoaded(ArrayList<CleverTapDisplayUnit> units) {
         LinearLayout parentLayout = findViewById(R.id.linear);
@@ -336,6 +425,16 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
 
 
 
+    /**
+     * Applies premium visual theme to the main dashboard layout and its feature buttons.
+     * Changes the background to a gradient, updates footer and channel button colors,
+     * and applies a premium card style to each feature section.
+     *
+     * @param mainLayout the root RelativeLayout to receive the gradient background
+     * @param Channels   the channel button to style with the premium button drawable
+     * @param footer     the footer layout to update with the premium footer color
+     * @param features   variable number of feature LinearLayouts to apply the premium card style
+     */
     private void applyPremiumUI(RelativeLayout mainLayout, Button Channels, LinearLayout footer, LinearLayout... features) {
         // Change the background of the RelativeLayout
         mainLayout.setBackgroundResource(R.drawable.background_gradient);

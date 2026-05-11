@@ -26,6 +26,13 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+/**
+ * Activity for manually constructing and firing custom CleverTap events.
+ * Allows the user to enter an event name and dynamically add up to 256 key-value properties,
+ * with support for String and Integer types via a per-row type spinner.
+ * Validates all fields before calling CleverTap's pushEvent.
+ * Applies premium UI styling when the "premium_enabled" variable is enabled.
+ */
 public class EventCreation extends AppCompatActivity implements DisplayUnitListener {
 
 //    private static final String API_URL = "https://api.clevertap.com/1/getVars";
@@ -227,6 +234,11 @@ public class EventCreation extends AppCompatActivity implements DisplayUnitListe
         // No else - keep default UI if not premium
     }
 
+    /**
+     * Dynamically adds a new property row to the properties container.
+     * Each row contains a Key EditText, a Value EditText, and a type Spinner (String/Integer).
+     * Rows are laid out horizontally with equal weight.
+     */
     private void addPropertyField() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);

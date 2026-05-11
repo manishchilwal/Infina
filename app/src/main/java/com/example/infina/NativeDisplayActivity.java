@@ -21,6 +21,15 @@ import com.clevertap.android.sdk.displayunits.model.CleverTapDisplayUnitContent;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+/**
+ * Activity for testing CleverTap Native Display ad units.
+ * Shows two buttons ("Show Carousel" and "Show Single") that each trigger a
+ * "Native Display" CleverTap event with a different productsName property.
+ * When display units load (via callback or onResume), the activity dynamically renders
+ * carousel units using {@link CarouselAdapter} in a horizontal RecyclerView,
+ * and single-content units as inflated card views with title, message, and image.
+ * Fires a viewed event for each rendered unit and a click event when a unit is tapped.
+ */
 public class NativeDisplayActivity extends AppCompatActivity implements DisplayUnitListener {
 
     private LinearLayout container;
@@ -49,6 +58,13 @@ public class NativeDisplayActivity extends AppCompatActivity implements DisplayU
         container.addView(showSingleBtn);
     }
 
+    /**
+     * Clears the current display units from the container (except the two control buttons),
+     * then fires a "Native Display" CleverTap event with the given productsName value.
+     * CleverTap will respond asynchronously via {@link #onDisplayUnitsLoaded}.
+     *
+     * @param productName the value for the "productsName" event property (e.g., "Carousel Message")
+     */
     private void triggerEvent(String productName) {
         // Clear everything except buttons
         container.removeAllViews();
@@ -76,6 +92,15 @@ public class NativeDisplayActivity extends AppCompatActivity implements DisplayU
         runOnUiThread(() -> updateDisplayUnits(units));
     }
 
+    /**
+     * Re-renders all provided display units into the container.
+     * Clears existing views (except buttons) before adding new ones.
+     * Carousel units are inflated with a horizontal RecyclerView;
+     * non-carousel units are rendered as individual card views with title, message, and image.
+     * A "viewed" event is fired for each unit rendered, and a "clicked" event fires on tap.
+     *
+     * @param units the list of {@link CleverTapDisplayUnit} objects to render
+     */
     private void updateDisplayUnits(ArrayList<CleverTapDisplayUnit> units) {
         // Clear everything except buttons
         container.removeAllViews();

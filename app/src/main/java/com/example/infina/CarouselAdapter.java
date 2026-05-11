@@ -15,11 +15,20 @@ import com.clevertap.android.sdk.displayunits.model.CleverTapDisplayUnitContent;
 
 import java.util.List;
 
+/**
+ * RecyclerView adapter for rendering a horizontal carousel of CleverTap Native Display unit content items.
+ * Each item shows a title, message, and media image loaded via Glide.
+ * Tapping any item fires a CleverTap display unit click event for the given unit ID.
+ */
 public class CarouselAdapter extends RecyclerView.Adapter<CarouselAdapter.CarouselViewHolder> {
 
     private final List<CleverTapDisplayUnitContent> contents;
     private final String unitId;
 
+    /**
+     * @param contents list of content items to render in the carousel
+     * @param unitId   the CleverTap display unit ID used when firing click events
+     */
     public CarouselAdapter(List<CleverTapDisplayUnitContent> contents, String unitId) {
         this.contents = contents;
         this.unitId = unitId;

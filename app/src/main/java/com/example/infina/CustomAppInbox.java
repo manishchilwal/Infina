@@ -18,6 +18,13 @@ import com.google.android.material.card.MaterialCardView;
 
 import java.util.ArrayList;
 
+/**
+ * Custom App Inbox screen that displays CleverTap inbox messages in a tabbed layout.
+ * Tabs: All, Transaction, Promotion, Offers, Regulatory, Request.
+ * Messages are categorized by tag using {@link DataHandler} and rendered via {@link InboxAdapter}.
+ * The active tab card is highlighted with the primary brand color;
+ * switching tabs re-creates the adapter with the filtered message list.
+ */
 public class CustomAppInbox extends AppCompatActivity {
 
     private RecyclerView recyclerView;
@@ -81,7 +88,15 @@ public class CustomAppInbox extends AppCompatActivity {
         }
     }
 
-    // Method to handle clicks on tabs and update RecyclerView adapter and UI state
+    /**
+     * Handles a tab card click: switches the RecyclerView to display the filtered message list
+     * and updates the visual selected/unselected state of the cards.
+     * No-op if the same tab is tapped again.
+     *
+     * @param clickedCard the tab card that was tapped
+     * @param messages    the filtered list of inbox messages for this tab
+     * @param textViewId  the resource ID of the label TextView inside the clicked card
+     */
     private void handleTabClick(MaterialCardView clickedCard, ArrayList<CTInboxMessage> messages, int textViewId) {
         if (lastSelectedCard != clickedCard) {
             inboxAdapter = new InboxAdapter(messages, cleverTapDefaultInstance);
@@ -93,7 +108,13 @@ public class CustomAppInbox extends AppCompatActivity {
         }
     }
 
-    // Method to set selected state of a MaterialCardView
+    /**
+     * Applies the selected visual style to a tab card: sets the background to the primary brand color
+     * and the label text to white.
+     *
+     * @param cardView   the tab card to mark as selected
+     * @param textViewId the resource ID of the label TextView inside the card
+     */
     private void setSelectedState(MaterialCardView cardView, int textViewId) {
         cardView.setBackgroundTintList(ColorStateList.valueOf(selectedColor));
         TextView textView = findTextViewInsideCard(cardView, textViewId);
@@ -102,7 +123,12 @@ public class CustomAppInbox extends AppCompatActivity {
         }
     }
 
-    // Method to set unselected state of a MaterialCardView
+    /**
+     * Reverts a tab card to the unselected style: white background with the primary brand color text.
+     *
+     * @param cardView   the tab card to mark as unselected
+     * @param textViewId the resource ID of the label TextView inside the card
+     */
     private void setUnselectedState(MaterialCardView cardView, int textViewId) {
         cardView.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(android.R.color.white)));
         TextView textView = findTextViewInsideCard(cardView, textViewId);
@@ -111,12 +137,24 @@ public class CustomAppInbox extends AppCompatActivity {
         }
     }
 
-    // Utility method to find a TextView inside a MaterialCardView by its ID
+    /**
+     * Finds and returns a TextView inside a MaterialCardView by resource ID.
+     *
+     * @param cardView   the card to search within
+     * @param textViewId the resource ID of the target TextView
+     * @return the found TextView, or null if not found
+     */
     private TextView findTextViewInsideCard(MaterialCardView cardView, int textViewId) {
         return cardView.findViewById(textViewId);
     }
 
-    // Utility method to get the TextView ID for a given MaterialCardView
+    /**
+     * Maps a tab card view to its corresponding label TextView resource ID.
+     * Falls back to {@code R.id.all_tabs_text} for any unrecognized card.
+     *
+     * @param cardView the tab card whose label ID is needed
+     * @return the resource ID of the label TextView for the given card
+     */
     private int getTextViewIdForCard(MaterialCardView cardView) {
         if (cardView.getId() == R.id.all_tabs_Button) {
             return R.id.all_tabs_text;

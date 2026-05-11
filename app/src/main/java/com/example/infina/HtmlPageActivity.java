@@ -9,6 +9,13 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+/**
+ * Activity that renders an HTML string in a WebView.
+ * The HTML content is passed via the "htmlContent" Intent extra,
+ * which is sourced from the "html_body" CleverTap remote variable in MainActivity.
+ * JavaScript is enabled to support dynamic HTML content.
+ * Shows an error page if the content is null.
+ */
 public class HtmlPageActivity extends AppCompatActivity {
 
     WebView webView;

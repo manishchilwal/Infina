@@ -16,6 +16,11 @@ import com.squareup.picasso.Picasso;
 
 import java.util.ArrayList;
 
+/**
+ * RecyclerView adapter that renders CleverTap App Inbox messages as styled cards.
+ * Each card displays title, body text, an optional media image, and an optional icon.
+ * On bind, unread messages are automatically marked as read and a "viewed" event is fired to CleverTap.
+ */
 public class InboxAdapter extends RecyclerView.Adapter<InboxAdapter.InboxViewHolder> {
 
     private final ArrayList<CTInboxMessage> inboxMessages;
@@ -60,6 +65,14 @@ public class InboxAdapter extends RecyclerView.Adapter<InboxAdapter.InboxViewHol
             iconImageView = itemView.findViewById(R.id.iconImageView);
         }
 
+        /**
+         * Binds a single inbox message to the card view.
+         * Sets background based on read/unread status, applies title and message text colors,
+         * loads the media image with Picasso if available, shows the icon for "message-icon" type,
+         * and marks the message as read + fires a viewed event if it was unread.
+         *
+         * @param dataHelper the data accessor wrapping the {@link com.clevertap.android.sdk.inbox.CTInboxMessage}
+         */
         public void bind(InboxDataHelper dataHelper) {
             boolean isRead = dataHelper.isMessageRead();
             String bgColor = dataHelper.getBackgroundColor();

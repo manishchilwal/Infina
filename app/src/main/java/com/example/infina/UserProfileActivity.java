@@ -8,6 +8,11 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+/**
+ * Placeholder activity for the user profile screen.
+ * Handles edge-to-edge display and applies system bar insets to the root layout.
+ * Profile content to be implemented.
+ */
 public class UserProfileActivity extends AppCompatActivity {
 
     @Override

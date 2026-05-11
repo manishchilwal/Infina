@@ -17,6 +17,13 @@ import com.clevertap.android.sdk.CleverTapAPI;
 import java.util.Date;
 import java.util.HashMap;
 
+/**
+ * Handles new user registration.
+ * Collects name, phone, email, username, and password from the user,
+ * saves the record to the local SQLite database, and creates a CleverTap profile
+ * via onUserLogin with identity, contact info, and opt-in flags.
+ * Applies premium UI styling when the "premium_enabled" CleverTap variable is true.
+ */
 public class SignupActivity extends AppCompatActivity {
 
     private EditText nameField, phoneField, emailField, usernameField, passwordField;
@@ -110,10 +117,21 @@ public class SignupActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Validates that the chosen username is not already taken.
+     *
+     * @param username the desired username entered by the user
+     * @return true if the username is available, false if it already exists
+     */
     private boolean validateSignup(String username) {
         return !dbHelper.checkUsernameExists(username);
     }
 
+    /**
+     * Applies premium UI styling to the signup screen.
+     * Sets gradient background, enlarges the title text, and updates
+     * button and input field styles to match the premium theme.
+     */
     private void applyBeautifulUI() {
         findViewById(android.R.id.content).setBackgroundResource(R.drawable.background_gradient);
 

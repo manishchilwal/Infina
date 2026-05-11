@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="BIND_GET_INSTALL_REFERRER_SERVICE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
 
     <application
@@ -73,6 +74,14 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".FullScreenNotificationActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/Theme.AppCompat.NoActionBar" />
+
 
         <!-- <intent-filter>&ndash;&gt; -->
             <!-- <action android:name="android.intent.action.MAIN" /> -->
@@ -126,13 +135,13 @@
 
         <meta-data
             android:name="CLEVERTAP_ACCOUNT_ID"
-            android:value="Account ID" />
+            android:value="account ID" />
         <meta-data
             android:name="CLEVERTAP_TOKEN"
-            android:value="Token" />
+            android:value="token" />
         <meta-data
             android:name="CLEVERTAP_REGION"
-            android:value="eu1"/>
+            android:value="region"/>
 
         <meta-data
             android:name="CLEVERTAP_NOTIFICATION_ICON"
