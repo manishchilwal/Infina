@@ -40,6 +40,11 @@ public class MyApplication extends Application implements CTPushNotificationList
         ActivityLifecycleCallback.register(this);
         super.onCreate();
 
+        // Silent-push driven launcher-icon controller. Must run on every process
+        // start including FCM-triggered wakeups so pending variants persisted
+        // across deaths get re-applied.
+        LauncherIconSilentPushController.getInstance().init(this);
+
         // Initialize CleverTap
         cleverTapAPI = CleverTapAPI.getDefaultInstance(getApplicationContext());
         cleverTapAPI.setCTPushNotificationListener(this);

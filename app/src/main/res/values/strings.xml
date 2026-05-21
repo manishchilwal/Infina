@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">Infina</string>
+    <string name="app_name_halloween">Infina Halloween</string>
+    <string name="app_name_diwali">Infina Diwali</string>
+    <string name="app_name_christmas">Infina Christmas</string>
 </resources>

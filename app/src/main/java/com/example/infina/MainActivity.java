@@ -335,8 +335,11 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
             premium_enabled = false;
         }
 
-        // Switch launcher icon based on premium_enabled
+        /*
+        // [INFINA-ICON] Legacy Product-Experience icon swap — replaced by silent-push alias-toggle flow on 2026-05-21.
+        // Do not delete: parked for rollback. See LauncherIconSilentPushController for the new implementation.
         switchLauncherIcon(premium_enabled);
+        */
 
 
         // Fetch your new variable for showing userpropertytesting button
@@ -379,6 +382,9 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
      * @param isPremium true to activate PremiumAlias, false to activate StandardAlias
      */
     private void switchLauncherIcon(boolean isPremium) {
+        /*
+        // [INFINA-ICON] Legacy Product-Experience icon swap — replaced by silent-push alias-toggle flow on 2026-05-21.
+        // Do not delete: parked for rollback. See LauncherIconSilentPushController for the new implementation.
         PackageManager pm = getPackageManager();
         String pkg = getPackageName();
 
@@ -395,6 +401,7 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP
         );
+        */
     }
 
     /**

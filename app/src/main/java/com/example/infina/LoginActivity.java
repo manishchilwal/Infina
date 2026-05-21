@@ -1,5 +1,6 @@
 package com.example.infina;
 
+import android.Manifest;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -23,7 +24,10 @@ import android.widget.Toast;
 import com.clevertap.android.sdk.interfaces.OnInitCleverTapIDListener;
 import com.singular.sdk.*;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
 import com.clevertap.android.sdk.CleverTapAPI;
@@ -64,10 +68,17 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
     private static int occurance = 0;
     public boolean premium_enabled = false;
 
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(
+                    new ActivityResultContracts.RequestPermission(),
+                    granted -> Log.d(TAG, "POST_NOTIFICATIONS granted=" + granted));
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
+
+        maybeRequestNotificationPermission();
 
         //Setting Debug
         CleverTapAPI.setDebugLevel(CleverTapAPI.LogLevel.VERBOSE);
@@ -95,8 +106,11 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         }
 
 
-        // Switch launcher icon based on premium_enabled
+        /*
+        // [INFINA-ICON] Legacy Product-Experience icon swap — replaced by silent-push alias-toggle flow on 2026-05-21.
+        // Do not delete: parked for rollback. See LauncherIconSilentPushController for the new implementation.
         switchLauncherIcon(premium_enabled);
+        */
 
 
 
@@ -454,8 +468,11 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
             currentPremiumEnabled = (Boolean) variableValue;
         }
 
-        // Switch launcher icon based on premium_enabled
+        /*
+        // [INFINA-ICON] Legacy Product-Experience icon swap — replaced by silent-push alias-toggle flow on 2026-05-21.
+        // Do not delete: parked for rollback. See LauncherIconSilentPushController for the new implementation.
         switchLauncherIcon(currentPremiumEnabled);
+        */
 
         // Log the current premium_enabled value
         Log.d(TAG, "onResume executed " + clevertapDefaultInstance.getVariableValue("premium_enabled"));
@@ -490,6 +507,19 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
     }
 
     /**
+     * Requests POST_NOTIFICATIONS at launch on Android 13+. On older releases the
+     * permission is implicit. Android suppresses the system dialog automatically
+     * if the user has already denied twice, so this is safe to call on every
+     * cold start.
+     */
+    private void maybeRequestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED) return;
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+    }
+
+    /**
      * Switches the app's launcher icon between the standard and premium alias.
      * Enables the target alias first, then disables the previous one to avoid
      * the app disappearing from the launcher during the transition.
@@ -497,6 +527,9 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
      * @param isPremium true to switch to the PremiumAlias icon, false for StandardAlias
      */
     private void switchLauncherIcon(boolean isPremium) {
+        /*
+        // [INFINA-ICON] Legacy Product-Experience icon swap — replaced by silent-push alias-toggle flow on 2026-05-21.
+        // Do not delete: parked for rollback. See LauncherIconSilentPushController for the new implementation.
         PackageManager pm = getPackageManager();
         String pkg = getPackageName();
 
@@ -513,6 +546,7 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP
         );
+        */
     }
 
 
