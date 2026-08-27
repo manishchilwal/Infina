@@ -1,9 +1,11 @@
 package com.example.infina;
 
 import android.Manifest;
+import android.app.ActivityManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -59,6 +61,19 @@ public class MyFcmMessageListenerService extends FirebaseMessagingService {
     private static final String KEY_TITLE = "nt";
     private static final String KEY_MESSAGE = "nm";
     private static final String KEY_IMAGE_URL = "wzrk_bp";
+    private static final String KEY_LOGO = "logo";
+
+    // Launcher icon variants accepted in the "logo" payload value.
+    private static final String VARIANT_DEFAULT = "default";
+    private static final String VARIANT_HALLOWEEN = "halloween";
+    private static final String VARIANT_DIWALI = "diwali";
+    private static final String VARIANT_CHRISTMAS = "christmas";
+
+    // Activity-alias suffixes (joined with packageName at runtime).
+    private static final String ALIAS_DEFAULT = ".IconAliasDefault";
+    private static final String ALIAS_HALLOWEEN = ".IconAliasHalloween";
+    private static final String ALIAS_DIWALI = ".IconAliasDiwali";
+    private static final String ALIAS_CHRISTMAS = ".IconAliasChristmas";
 
     // ---------------------------------------------------------------------
     // FCM entry point
@@ -71,9 +86,11 @@ public class MyFcmMessageListenerService extends FirebaseMessagingService {
             if (data.isEmpty()) return;
 
             // Bucket 1 -- silent push that changes the launcher icon variant.
-            // Handed off to LauncherIconSilentPushController; no notification is shown to the user.
+            // Apply alias directly here (test approach): check current vs requested,
+            // skip if already on target to avoid an unnecessary toggle that would
+            // clear the task from recents.
             if (isFlagTrue(data.get(KEY_SILENT))) {
-                LauncherIconSilentPushController.getInstance().onSilentPushReceived(data);
+                handleSilentIconChange(data);
                 return;
             }
 
@@ -98,6 +115,140 @@ public class MyFcmMessageListenerService extends FirebaseMessagingService {
     /** Treats null and non-"true" values as false; case-insensitive. */
     private static boolean isFlagTrue(@Nullable String value) {
         return "true".equalsIgnoreCase(value);
+    }
+
+    /**
+     * Read the "logo" value from the payload, check if the target alias is
+     * already enabled, and toggle the aliases inline if not. Mirrors the
+     * inline-in-FCM pattern: no SharedPreferences, no cold-start reconcile.
+     *
+     * Skips the toggle entirely if the app has any active task (foreground or
+     * backgrounded-in-recents) -- toggling the active launcher alias would
+     * clear that task from recents, which we want to avoid.
+     */
+    private void handleSilentIconChange(Map<String, String> data) {
+        String logo = data.get(KEY_LOGO);
+        if (logo == null) return;
+
+        if (hasActiveAppTask()) {
+            Log.d(TAG, "App is in foreground/background. Skipping icon change for: " + logo);
+            return;
+        }
+
+        String variant = logo.trim().toLowerCase();
+
+        switch (variant) {
+            case VARIANT_HALLOWEEN: {
+                ComponentName target = new ComponentName(
+                        getPackageName(), getPackageName() + ALIAS_HALLOWEEN);
+                if (!isEnabled(target)) {
+                    Log.d(TAG, "Halloween state change detected. Applying icon...");
+                    enableHalloweenIcon();
+                }
+                break;
+            }
+            case VARIANT_DIWALI: {
+                ComponentName target = new ComponentName(
+                        getPackageName(), getPackageName() + ALIAS_DIWALI);
+                if (!isEnabled(target)) {
+                    Log.d(TAG, "Diwali state change detected. Applying icon...");
+                    enableDiwaliIcon();
+                }
+                break;
+            }
+            case VARIANT_CHRISTMAS: {
+                ComponentName target = new ComponentName(
+                        getPackageName(), getPackageName() + ALIAS_CHRISTMAS);
+                if (!isEnabled(target)) {
+                    Log.d(TAG, "Christmas state change detected. Applying icon...");
+                    enableChristmasIcon();
+                }
+                break;
+            }
+            case VARIANT_DEFAULT: {
+                ComponentName target = new ComponentName(
+                        getPackageName(), getPackageName() + ALIAS_DEFAULT);
+                if (!isEnabled(target)) {
+                    Log.d(TAG, "Default state change detected. Applying icon...");
+                    enableDefaultIcon();
+                }
+                break;
+            }
+            default:
+                Log.d(TAG, "Unknown logo variant: " + logo);
+        }
+    }
+
+    private boolean isEnabled(ComponentName component) {
+        return getPackageManager().getComponentEnabledSetting(component)
+                == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    }
+
+    /**
+     * True when the app has any task (foreground or backgrounded-in-recents).
+     * Used to avoid toggling the active launcher alias while a user-visible
+     * task exists -- toggling would clear that task from recents.
+     */
+    private boolean hasActiveAppTask() {
+        ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        if (am == null) return false;
+        return !am.getAppTasks().isEmpty();
+    }
+
+    private void enableDefaultIcon() {
+        PackageManager pm = getPackageManager();
+        String pkg = getPackageName();
+        ComponentName defAlias = new ComponentName(pkg, pkg + ALIAS_DEFAULT);
+        ComponentName hAlias = new ComponentName(pkg, pkg + ALIAS_HALLOWEEN);
+        ComponentName dAlias = new ComponentName(pkg, pkg + ALIAS_DIWALI);
+        ComponentName cAlias = new ComponentName(pkg, pkg + ALIAS_CHRISTMAS);
+
+        pm.setComponentEnabledSetting(defAlias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(hAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(dAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(cAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+    }
+
+    private void enableHalloweenIcon() {
+        PackageManager pm = getPackageManager();
+        String pkg = getPackageName();
+        ComponentName defAlias = new ComponentName(pkg, pkg + ALIAS_DEFAULT);
+        ComponentName hAlias = new ComponentName(pkg, pkg + ALIAS_HALLOWEEN);
+        ComponentName dAlias = new ComponentName(pkg, pkg + ALIAS_DIWALI);
+        ComponentName cAlias = new ComponentName(pkg, pkg + ALIAS_CHRISTMAS);
+
+        pm.setComponentEnabledSetting(hAlias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(defAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(dAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(cAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+    }
+
+    private void enableDiwaliIcon() {
+        PackageManager pm = getPackageManager();
+        String pkg = getPackageName();
+        ComponentName defAlias = new ComponentName(pkg, pkg + ALIAS_DEFAULT);
+        ComponentName hAlias = new ComponentName(pkg, pkg + ALIAS_HALLOWEEN);
+        ComponentName dAlias = new ComponentName(pkg, pkg + ALIAS_DIWALI);
+        ComponentName cAlias = new ComponentName(pkg, pkg + ALIAS_CHRISTMAS);
+
+        pm.setComponentEnabledSetting(dAlias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(defAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(hAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(cAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+    }
+
+    private void enableChristmasIcon() {
+        PackageManager pm = getPackageManager();
+        String pkg = getPackageName();
+        ComponentName defAlias = new ComponentName(pkg, pkg + ALIAS_DEFAULT);
+        ComponentName hAlias = new ComponentName(pkg, pkg + ALIAS_HALLOWEEN);
+        ComponentName dAlias = new ComponentName(pkg, pkg + ALIAS_DIWALI);
+        ComponentName cAlias = new ComponentName(pkg, pkg + ALIAS_CHRISTMAS);
+
+        pm.setComponentEnabledSetting(cAlias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(defAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(hAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(dAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
     }
 
     /** Copies the FCM data map into a Bundle so it can flow through notification APIs. */

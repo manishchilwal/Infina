@@ -197,31 +197,31 @@ public class MainActivity extends AppCompatActivity implements CTInboxListener, 
                 Log.d("AB_TEST", "onUserLogin triggered");
 
 
-                if (clevertapDefaultInstance != null) {
-
-                    List<Map<String, Object>> activeVariants =
-                            clevertapDefaultInstance.variants();
-
-                    if (activeVariants != null && !activeVariants.isEmpty()) {
-
-                        StringBuilder variantInfo = new StringBuilder();
-
-                        for (Map<String, Object> variant : activeVariants) {
-                            Object variantId = variant.get("id");
-                            variantInfo.append("Variant ID: ")
-                                    .append(variantId)
-                                    .append("\n");
-                        }
-
-                        Toast.makeText(MainActivity.this,
-                                variantInfo.toString(),
-                                Toast.LENGTH_LONG).show();
-                    } else {
-                        Toast.makeText(MainActivity.this,
-                                "No Active Variants",
-                                Toast.LENGTH_SHORT).show();
-                    }
-                }
+//                if (clevertapDefaultInstance != null) {
+//
+//                   List<Map<String, Object>> activeVariants =
+//                            clevertapDefaultInstance.variants();
+//
+//                    if (activeVariants != null && !activeVariants.isEmpty()) {
+//
+//                        StringBuilder variantInfo = new StringBuilder();
+//
+//                        for (Map<String, Object> variant : activeVariants) {
+//                            Object variantId = variant.get("id");
+//                            variantInfo.append("Variant ID: ")
+//                                    .append(variantId)
+//                                    .append("\n");
+//                        }
+//
+//                        Toast.makeText(MainActivity.this,
+//                                variantInfo.toString(),
+//                                Toast.LENGTH_LONG).show();
+//                    } else {
+//                        Toast.makeText(MainActivity.this,
+//                                "No Active Variants",
+//                                Toast.LENGTH_SHORT).show();
+//                    }
+//                }
             }
         }, 10000); // 10 seconds delay
     }

@@ -26,6 +26,7 @@ import com.singular.sdk.*;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
@@ -36,11 +37,14 @@ import com.clevertap.android.sdk.PushPermissionResponseListener;
 import com.clevertap.android.sdk.displayunits.DisplayUnitListener;
 import com.clevertap.android.sdk.displayunits.model.CleverTapDisplayUnit;
 import com.clevertap.android.sdk.inapp.CTLocalInApp;
+import com.clevertap.android.sdk.variables.Var;
+import com.clevertap.android.sdk.variables.callbacks.FetchVariablesCallback;
 
 import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -59,9 +63,26 @@ import java.util.Map;
 public class LoginActivity extends AppCompatActivity implements InAppNotificationButtonListener, DisplayUnitListener {
 
     private EditText usernameField, passwordField;
-    private Button loginButton, signupButton;
+    private Button loginButton, signupButton, fetchVariablesButton, getVariablesButton, getVariantButton;
     private DatabaseHelper dbHelper;
     CleverTapAPI clevertapDefaultInstance;
+    // New remote variable defined + synced from this app, then fetched on demand
+    private Var<String> offlineSyncTestVar;
+
+    // A/B-test variable we watch from the login (landing) page. It is defined
+    // server-side, so we don't defineVariable() it here — we only fetch + read it.
+    private static final String HTML_BODY_VAR = "html_body";
+    // Last value we've already logged, so periodic fetches don't re-log unchanged values.
+    private String lastHtmlBodyValue = null;
+    // Poll fetchVariables() every 1 minute while this screen is alive.
+    private static final long HTML_BODY_POLL_INTERVAL_MS = 1 * 60 * 1000L;
+    private Handler htmlBodyPollHandler;
+    private Runnable htmlBodyPollRunnable;
+
+    // Variables we dump when there are no active variants; these carry the A/B payload.
+    private static final String[] PROBED_VARIABLE_NAMES = {
+            HTML_BODY_VAR, "premium_enabled", "testingRemoteConfig", "offlinesynctest"};
+
     JSONObject jsonObject;
     private static final String CHANNEL_ID = "manishTest";
     private static final String TAG = "MainActivity";
@@ -83,6 +104,19 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         //Setting Debug
         CleverTapAPI.setDebugLevel(CleverTapAPI.LogLevel.VERBOSE);
         clevertapDefaultInstance = CleverTapAPI.getDefaultInstance(getApplicationContext());
+
+        // Define a brand-new variable and sync its schema up to the dashboard.
+        // syncVariables() only works in CleverTap Development mode (dev/debug token).
+        offlineSyncTestVar = clevertapDefaultInstance.defineVariable("offlinesynctest", "not_fetched");
+        clevertapDefaultInstance.syncVariables();
+        Log.d(TAG, "Defined + synced variable 'offlinesynctest' (default=not_fetched)");
+
+        // Seed the baseline with whatever html_body value is already cached, so the
+        // first fetch only logs a real change rather than the initial load.
+        lastHtmlBodyValue = readHtmlBody();
+
+        // Poll fetchVariables() every 2 minutes so a segment change is picked up + logged.
+        startHtmlBodyPolling();
 
 
         SingularConfig singularConfig = getSingularConfig();
@@ -134,6 +168,9 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
         passwordField = findViewById(R.id.password_field);
         loginButton = findViewById(R.id.login_button);
         signupButton = findViewById(R.id.signup_button);
+        fetchVariablesButton = findViewById(R.id.fetch_variables_button);
+        getVariablesButton = findViewById(R.id.get_variables_button);
+        getVariantButton = findViewById(R.id.get_variant_button);
 
         // Check if the user has already logged in today
         if (isUserLoggedInToday()) {
@@ -194,38 +231,107 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
             startActivity(intent);
         });
 
-        // Delay execution by 10 seconds
+        // Debug: manually trigger the same html_body fetch-and-log flow the periodic
+        // poll runs, so a click produces the identical log line on demand.
+        fetchVariablesButton.setOnClickListener(v ->
+                triggerHtmlBodyFetch("Manual"));
 
-        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (clevertapDefaultInstance != null) {
+        // GetVariables: read premium_enabled's value and show it in a Toast.
+        getVariablesButton.setOnClickListener(v -> {
+            if (clevertapDefaultInstance == null) {
+                Toast.makeText(LoginActivity.this, "CleverTap instance is null", Toast.LENGTH_LONG).show();
+                return;
+            }
+            // getVariableValue() reads straight from the fetched store and does NOT
+            // require the variable to be defined via defineVariable().
+            Object value = clevertapDefaultInstance.getVariableValue("testingRemoteConfig");
+            Log.d(TAG, "GetVariables -> premium_enabled=" + value);
+            Toast.makeText(LoginActivity.this, "premium_enabled = " + value,
+                    Toast.LENGTH_LONG).show();
+        });
 
-                    List<Map<String, Object>> activeVariants =
-                            clevertapDefaultInstance.variants();
+        // getVariant: read the active A/B variants and alert whatever variants() returns.
+        getVariantButton.setOnClickListener(v -> showVariantInfo());
+    }
 
-                    if (activeVariants != null && !activeVariants.isEmpty()) {
+    /**
+     * Calls {@link CleverTapAPI#variants()} and shows the result in an AlertDialog.
+     *
+     * variants() (added in SDK 8.x) returns one Map per active A/B variant for the current
+     * user, each carrying at least an "id" key with the variant's numeric ID. The list is
+     * populated from the fetchVariables() response and then cached, so it stays empty until
+     * a fetch has completed at least once — which is what the empty-case message explains.
+     *
+     * The SDK backs this with a @NonNull list and hands back an unmodifiable copy, so it
+     * won't return null; we still null-check rather than assume.
+     */
+    private void showVariantInfo() {
+        if (clevertapDefaultInstance == null) {
+            showAlert("getVariant", "CleverTap instance is null");
+            return;
+        }
 
-                        StringBuilder variantInfo = new StringBuilder();
+        List<Map<String, Object>> activeVariants = clevertapDefaultInstance.variants();
+        Log.d(TAG, "getVariant -> variants() returned " + activeVariants);
 
-                        for (Map<String, Object> variant : activeVariants) {
-                            Object variantId = variant.get("id");
-                            variantInfo.append("Variant ID: ")
-                                    .append(variantId)
-                                    .append("\n");
-                        }
-
-                        Toast.makeText(LoginActivity.this,
-                                variantInfo.toString(),
-                                Toast.LENGTH_LONG).show();
-                    } else {
-                        Toast.makeText(LoginActivity.this,
-                                "No Active Variants",
-                                Toast.LENGTH_SHORT).show();
+        String message;
+        if (activeVariants == null || activeVariants.isEmpty()) {
+            message = "variants() returned no active variants.\n\n"
+                    + "The list is filled in from the fetchVariables() response, so tap "
+                    + "\"Fetch Variables\" first if you haven't this session, and check that "
+                    + "this user is actually enrolled in a running experiment.\n\n"
+                    + "Current remote variable values:\n\n"
+                    + describeKnownVariables();
+        } else {
+            StringBuilder sb = new StringBuilder("variants() returned ")
+                    .append(activeVariants.size()).append(" active variant(s):\n\n");
+            for (int i = 0; i < activeVariants.size(); i++) {
+                Map<String, Object> variant = activeVariants.get(i);
+                sb.append('[').append(i).append("] id = ").append(variant.get("id")).append('\n');
+                // Dump any other keys too — the payload may carry more than the documented "id".
+                for (Map.Entry<String, Object> entry : variant.entrySet()) {
+                    if (!"id".equals(entry.getKey())) {
+                        sb.append("      ").append(entry.getKey())
+                                .append(" = ").append(entry.getValue()).append('\n');
                     }
                 }
             }
-        }, 10000); // 10 seconds delay
+            message = sb.toString();
+        }
+
+        showAlert("getVariant", message);
+    }
+
+    /**
+     * Dumps the current value of every remote variable this screen cares about, using
+     * the same getVariableValue() read path as the GetVariables button. null means the
+     * variable isn't in the fetched store for this user.
+     *
+     * @return one "name = value" line per variable
+     */
+    private String describeKnownVariables() {
+        StringBuilder sb = new StringBuilder();
+        for (String name : PROBED_VARIABLE_NAMES) {
+            sb.append(name).append(" = ")
+                    .append(clevertapDefaultInstance.getVariableValue(name))
+                    .append('\n');
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Shows a dismissable AlertDialog on the main thread. Preferred over Toast for
+     * variant/variable dumps, which are too long to read before a Toast disappears.
+     *
+     * @param title   dialog title
+     * @param message body text
+     */
+    private void showAlert(final String title, final String message) {
+        runOnUiThread(() -> new AlertDialog.Builder(LoginActivity.this)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton("OK", null)
+                .show());
     }
 
     /**
@@ -566,9 +672,147 @@ public class LoginActivity extends AppCompatActivity implements InAppNotificatio
 //        }
 //    }
 
+    /**
+     * Starts a repeating task that calls {@link CleverTapAPI#fetchVariables} every
+     * 2 minutes. Each fetch pulls the latest server-side value; the fetch callback
+     * then reads html_body via getVariableValue() and, if it changed (because the
+     * user now falls into a different A/B segment), fires onHtmlBodyChanged() +
+     * logs it. The first fetch runs immediately, then repeats on the interval.
+     */
+    private void startHtmlBodyPolling() {
+        htmlBodyPollHandler = new Handler(Looper.getMainLooper());
+        htmlBodyPollRunnable = new Runnable() {
+            @Override
+            public void run() {
+                triggerHtmlBodyFetch("Periodic");
+                // Schedule the next run 2 minutes later.
+                htmlBodyPollHandler.postDelayed(this, HTML_BODY_POLL_INTERVAL_MS);
+            }
+        };
+        // Kick off the first fetch right away.
+        htmlBodyPollHandler.post(htmlBodyPollRunnable);
+    }
+
+    /**
+     * Fires a single fetchVariables() for html_body and logs the result. Shared by the
+     * periodic poll and the manual "Fetch Variables" button so both produce the same
+     * log line ("<source> fetchVariables() for html_body").
+     *
+     * IMPORTANT: CleverTap invokes onVariablesFetched() on a background thread, so every
+     * user-facing Toast here must go through toastOnUi() — calling Toast.makeText()
+     * directly from the callback throws (no Looper on that thread), which is why the
+     * old button handler silently died.
+     *
+     * @param source label identifying who triggered the fetch (e.g. "Periodic", "Manual")
+     */
+    private void triggerHtmlBodyFetch(final String source) {
+        if (clevertapDefaultInstance == null) {
+            Log.e(TAG, source + " fetchVariables() skipped — CleverTap instance is null");
+            toastOnUi("CleverTap instance is null");
+            return;
+        }
+        Log.d(TAG, source + " fetchVariables() for html_body");
+        toastOnUi("fetchVariables called for html_body");
+        clevertapDefaultInstance.fetchVariables(new FetchVariablesCallback() {
+            @Override
+            public void onVariablesFetched(boolean isSuccess) {
+                String current = readHtmlBody();
+                boolean changed = current != null && !current.equals(lastHtmlBodyValue);
+                Log.d(TAG, source + " fetch done isSuccess=" + isSuccess
+                        + " html_body=" + current + " changed=" + changed);
+                // NOTE: this callback runs on a background thread — UI must be marshalled.
+                toastOnUi("fetch callback fired: success=" + isSuccess
+                        + " html_body=" + current);
+                // Always log the fetch result so the file exists + shows cadence.
+                appendHtmlBodyLog(isSuccess, lastHtmlBodyValue, current, changed);
+                if (isSuccess && changed) {
+                    onHtmlBodyChanged(lastHtmlBodyValue, current);
+                    lastHtmlBodyValue = current;
+                }
+            }
+        });
+    }
+
+    /**
+     * Reads the current value of the server-defined html_body variable straight from
+     * CleverTap's fetched store. No defineVariable() needed.
+     *
+     * @return the value as a String, or null if not present / instance unavailable
+     */
+    private String readHtmlBody() {
+        if (clevertapDefaultInstance == null) return null;
+        Object value = clevertapDefaultInstance.getVariableValue(HTML_BODY_VAR);
+        return value != null ? String.valueOf(value) : null;
+    }
+
+    /**
+     * The "value changed" hook — invoked when a fetch resolves a new html_body value.
+     * The file write already happened in the fetch callback via appendHtmlBodyLog();
+     * here we just surface the change on-device.
+     *
+     * @param oldValue the previously observed value (may be null on first capture)
+     * @param newValue the newly resolved value
+     */
+    private void onHtmlBodyChanged(String oldValue, String newValue) {
+        Log.d(TAG, "html_body changed: " + oldValue + " -> " + newValue);
+        toastOnUi("html_body changed -> " + newValue);
+    }
+
+    /**
+     * Shows a Toast, hopping to the main thread first. CleverTap fetch callbacks run
+     * on a background thread, where Toast.makeText() throws (no Looper), so all
+     * user-facing toasts from those paths must go through here.
+     */
+    private void toastOnUi(final String message) {
+        runOnUiThread(() -> Toast.makeText(LoginActivity.this, message, Toast.LENGTH_LONG).show());
+    }
+
+    /**
+     * Appends one entry (with timestamp) to the log file for every fetch, whether or
+     * not the value changed — so the file always exists and shows the fetch cadence.
+     * Change entries are tagged CHANGED; unchanged ones NO-CHANGE.
+     * File: /Android/data/com.example.infina/files/html_body_changes.log
+     *
+     * @param isSuccess whether the fetch reported success
+     * @param oldValue  the previously observed value (may be null on first capture)
+     * @param newValue  the value read after this fetch
+     * @param changed   whether newValue differs from oldValue
+     */
+    private void appendHtmlBodyLog(boolean isSuccess, String oldValue, String newValue, boolean changed) {
+        try {
+            String timestamp = new java.text.SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.getDefault())
+                    .format(new java.util.Date());
+            String line = timestamp
+                    + " | fetch success=" + isSuccess
+                    + " | " + (changed ? "CHANGED" : "NO-CHANGE")
+                    + " | html_body: " + oldValue + " -> " + newValue + "\n";
+
+            // getExternalFilesDir() can return null if external storage isn't mounted;
+            // fall back to internal storage so we always have a valid directory.
+            File dir = getExternalFilesDir(null);
+            if (dir == null) dir = getFilesDir();
+
+            File logFile = new File(dir, "html_body_changes.log");
+            try (FileOutputStream fos = new FileOutputStream(logFile, true)) { // append mode
+                fos.write(line.getBytes(StandardCharsets.UTF_8));
+            }
+            Log.d(TAG, "Logged html_body fetch to " + logFile.getAbsolutePath()
+                    + " -> " + line.trim());
+            toastOnUi("Wrote log: " + logFile.getAbsolutePath());
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to write html_body log", e);
+            toastOnUi("Log write FAILED: " + e);
+        }
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        // Stop the 2-minute polling loop so it doesn't leak after the screen is gone.
+        if (htmlBodyPollHandler != null && htmlBodyPollRunnable != null) {
+            htmlBodyPollHandler.removeCallbacks(htmlBodyPollRunnable);
+        }
         //clevertapDefaultInstance.unregisterPushPermissionNotificationResponseListener(this);
     }
 

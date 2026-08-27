@@ -64,4 +64,37 @@
         android:background="@drawable/button_bg"
         android:padding="16dp" />
 
+    <!-- Fetch Variables Button (debug: inspect fetchVariables request in Logcat) -->
+    <Button
+        android:id="@+id/fetch_variables_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Fetch Variables"
+        android:textColor="#ffffff"
+        android:background="@drawable/button_bg"
+        android:padding="16dp"
+        android:layout_marginTop="16dp" />
+
+    <!-- GetVariables Button (debug: fetch then read the offlinesynctest variable) -->
+    <Button
+        android:id="@+id/get_variables_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="GetVariables"
+        android:textColor="#ffffff"
+        android:background="@drawable/button_bg"
+        android:padding="16dp"
+        android:layout_marginTop="16dp" />
+
+    <!-- getVariant Button (debug: probe the SDK for a variant API and dump what it returns) -->
+    <Button
+        android:id="@+id/get_variant_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="getVariant"
+        android:textColor="#ffffff"
+        android:background="@drawable/button_bg"
+        android:padding="16dp"
+        android:layout_marginTop="16dp" />
+
 </LinearLayout>
