@@ -189,10 +189,10 @@
 
         <meta-data
             android:name="CLEVERTAP_ACCOUNT_ID"
-            android:value="R5K-486-ZW7Z" />
+            android:value="Account ID" />
         <meta-data
             android:name="CLEVERTAP_TOKEN"
-            android:value="6b4-352" />
+            android:value="Token" />
         <meta-data
             android:name="CLEVERTAP_REGION"
             android:value="eu1"/>
